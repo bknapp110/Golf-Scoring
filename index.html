@@ -89,10 +89,12 @@
   </div>
 
   <script>
+    const DEFAULT_PLAYERS = ['Bryan', 'Shaw', 'Junke', 'Musto'];
+
     let state = JSON.parse(localStorage.getItem('multiGolfState')) || {
       active: false,
       game: 'wolf',
-      players: ['Player 1', 'Player 2', 'Player 3', 'Player 4'],
+      players: [...DEFAULT_PLAYERS],
       holes: []
     };
 
@@ -156,10 +158,12 @@
       for (let i = 0; i < count; i++) {
         if (isTeamGame(game) && count === 4 && i === 0) html += `<div class="team-tag">Team 1</div>`;
         if (isTeamGame(game) && count === 4 && i === 2) html += `<div class="team-tag">Team 2</div>`;
-        const savedName = state.players[i] || `Player ${i + 1}`;
+        const savedName = (state.players[i] && !state.players[i].startsWith('Player '))
+          ? state.players[i]
+          : DEFAULT_PLAYERS[i];
         html += `
           <div class="player-input-row">
-            <input type="text" id="setup-player-${i}" value="${savedName}" placeholder="Player ${i + 1}">
+            <input type="text" id="setup-player-${i}" value="${savedName}" placeholder="${DEFAULT_PLAYERS[i]}">
           </div>`;
       }
       container.innerHTML = html;
@@ -172,7 +176,7 @@
 
       for (let i = 0; i < count; i++) {
         const val = document.getElementById(`setup-player-${i}`).value.trim();
-        players.push(val || `Player ${i + 1}`);
+        players.push(val || DEFAULT_PLAYERS[i]);
       }
 
       state = {
