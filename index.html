@@ -8,7 +8,9 @@
   <meta name="theme-color" content="#1b5e20">
   <style>
     body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #f0f4f0; padding-bottom: 95px; }
-    h1 { color: #1b5e20; font-size: 1.4rem; margin: 0 0 14px 0; }
+    .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    .version-pill { background: #e8f5e9; color: #1b5e20; border: 1px solid #c8e6c9; padding: 3px 8px; border-radius: 12px; font-size: 0.75rem; font-weight: bold; }
+    h1 { color: #1b5e20; font-size: 1.4rem; margin: 0; }
     .card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 12px; }
     label { display: block; font-weight: bold; font-size: 0.9rem; color: #333; margin-bottom: 6px; margin-top: 12px; }
     label:first-child { margin-top: 0; }
@@ -46,8 +48,12 @@
 </head>
 <body>
 
+  <div class="top-bar">
+    <h1 id="page-title">⛳ New Round Setup</h1>
+    <span id="app-version" class="version-pill">checking...</span>
+  </div>
+
   <div id="setup-view">
-    <h1>⛳ New Round Setup</h1>
     <div class="card">
       <label for="player-count">1. Number of Players</label>
       <select id="player-count" onchange="handlePlayerCountChange()">
@@ -75,15 +81,11 @@
   </div>
   <div id="game-view" class="hidden">
     <div class="header-bar">
-      <h1 id="active-game-title" style="margin:0;">Scorecard</h1>
+      <span style="font-size:0.85rem; color:#555; font-weight:bold;">Active Scorecard</span>
       <button class="secondary-btn" onclick="endRound()">New Setup</button>
     </div>
     <div id="holes-container"></div>
     <div class="scoreboard" id="scoreboard"></div>
-  </div>
-
-  <div id="app-version" style="text-align:center; font-size:0.75rem; color:#777; margin-top:20px;">
-    Cache: checking...
   </div>
 
   <script>
@@ -107,11 +109,9 @@
       const gameSelect = document.getElementById('game-select');
       const currentGame = gameSelect.value;
 
-      // If user drops below 4 players while on a 4-player game, switch to Stroke Play automatically
       if (count < 4 && (currentGame === 'wolf' || isTeamGame(currentGame))) {
         gameSelect.value = 'stroke';
       }
-      // If user picks 1 player while on Skins, switch to Stroke Play
       if (count === 1 && currentGame === 'skins') {
         gameSelect.value = 'stroke';
       }
@@ -199,6 +199,8 @@
       }
     }
     function showView() {
+      const pageTitle = document.getElementById('page-title');
+
       if (state.active) {
         document.getElementById('setup-view').classList.add('hidden');
         document.getElementById('game-view').classList.remove('hidden');
@@ -209,12 +211,13 @@
           stroke: '🏌️ Stroke Play',
           skins: '💰 Skins'
         };
-        document.getElementById('active-game-title').textContent = titles[state.game];
+        pageTitle.textContent = titles[state.game];
         renderHoles();
         renderScoreboard();
       } else {
         document.getElementById('setup-view').classList.remove('hidden');
         document.getElementById('game-view').classList.add('hidden');
+        pageTitle.textContent = '⛳ New Round Setup';
         document.getElementById('player-count').value = state.players.length || 4;
         document.getElementById('game-select').value = state.game;
         handleGameChange(false);
@@ -398,7 +401,7 @@
       if (!worker) return;
       const channel = new MessageChannel();
       channel.port1.onmessage = (e) => {
-        document.getElementById('app-version').textContent = `Cache: ${e.data}`;
+        document.getElementById('app-version').textContent = e.data;
       };
       worker.postMessage('GET_VERSION', [channel.port2]);
     }
