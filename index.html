@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Golf Scorer</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#1b5e20">
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 16px; background: #f4f6f4; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    h1 { font-size: 1.4rem; color: #1b5e20; margin: 0; }
+    .hole-row { display: flex; justify-content: space-between; align-items: center; background: white; padding: 12px; margin-bottom: 8px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .controls button { width: 36px; height: 36px; font-size: 1.2rem; border: none; border-radius: 6px; background: #e8f5e9; color: #1b5e20; font-weight: bold; }
+    .score { font-size: 1.2rem; font-weight: bold; margin: 0 14px; display: inline-block; width: 20px; text-align: center; }
+    .reset-btn { background: #d32f2f; color: white; border: none; padding: 8px 12px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Total: <span id="total">0</span></h1>
+    <button class="reset-btn" onclick="resetScores()">Reset</button>
+  </header>
+  <div id="scorecard"></div>
+
+  <script>
+    let scores = JSON.parse(localStorage.getItem('golfScores')) || Array(18).fill(0);
+
+    function render() {
+      const container = document.getElementById('scorecard');
+      container.innerHTML = '';
+      let total = 0;
+
+      scores.forEach((score, i) => {
+        total += score;
+        container.innerHTML += `
+          <div class="hole-row">
+            <strong>Hole ${i + 1}</strong>
+            <div class="controls">
+              <button onclick="updateScore(${i}, -1)">-</button>
+              <span class="score">${score}</span>
+              <button onclick="updateScore(${i}, 1)">+</button>
+            </div>
+          </div>`;
+      });
+
+      document.getElementById('total').innerText = total;
+      localStorage.setItem('golfScores', JSON.stringify(scores));
+    }
+
+    function updateScore(hole, delta) {
+      scores[hole] = Math.max(0, scores[hole] + delta);
+      render();
+    }
+
+    function resetScores() {
+      if (confirm('Clear all scores?')) {
+        scores = Array(18).fill(0);
+        render();
+      }
+    }
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('sw.js');
+    }
+
+    render();
+  </script>
+</body>
+</html>
