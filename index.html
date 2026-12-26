@@ -3,142 +3,272 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Wolf Golf Scorer</title>
+  <title>Golf Game Scorer</title>
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#1b5e20">
   <style>
-    body { font-family: system-ui, sans-serif; margin: 0; padding: 12px; background: #f0f4f0; padding-bottom: 90px; }
-    h1 { color: #1b5e20; font-size: 1.4rem; margin: 0 0 12px 0; }
-    .card { background: white; padding: 14px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 12px; }
-    .players-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-    input[type="text"] { width: 100%; box-sizing: border-box; padding: 8px; border: 1px solid #ccc; border-radius: 6px; font-weight: bold; }
+    body { font-family: system-ui, sans-serif; margin: 0; padding: 14px; background: #f0f4f0; padding-bottom: 95px; }
+    h1 { color: #1b5e20; font-size: 1.4rem; margin: 0 0 14px 0; }
+    .card { background: white; padding: 16px; border-radius: 10px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); margin-bottom: 12px; }
+    label { display: block; font-weight: bold; font-size: 0.9rem; color: #333; margin-bottom: 6px; margin-top: 12px; }
+    label:first-child { margin-top: 0; }
+    select, input[type="text"], input[type="number"] {
+      width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; background: white;
+    }
+    .player-input-row { margin-bottom: 8px; }
+    .primary-btn {
+      width: 100%; background: #1b5e20; color: white; border: none; padding: 14px; border-radius: 8px;
+      font-size: 1.05rem; font-weight: bold; margin-top: 16px; cursor: pointer;
+    }
+    .secondary-btn {
+      background: #e0e0e0; color: #333; border: none; padding: 6px 10px; border-radius: 6px; font-weight: bold; font-size: 0.85rem; cursor: pointer;
+    }
+    .header-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
     .hole-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 8px; margin-bottom: 10px; }
     .wolf-badge { background: #1b5e20; color: white; padding: 3px 8px; border-radius: 12px; font-size: 0.85rem; font-weight: bold; }
-    .controls { display: flex; flex-direction: column; gap: 8px; }
-    select { padding: 8px; border-radius: 6px; border: 1px solid #ccc; font-size: 0.95rem; background: white; }
-    .btn-group { display: flex; gap: 6px; }
+    .btn-group { display: flex; gap: 6px; margin-top: 8px; }
     .win-btn { flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 6px; background: #f9f9f9; font-weight: bold; cursor: pointer; }
     .win-btn.active { background: #2e7d32; color: white; border-color: #1b5e20; }
     .win-btn.push.active { background: #757575; border-color: #424242; }
-    .scoreboard { position: fixed; bottom: 0; left: 0; right: 0; background: #1b5e20; color: white; padding: 10px 12px; display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -2px 8px rgba(0,0,0,0.2); }
+    .stroke-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
+    .stroke-row input { width: 70px; text-align: center; }
+    .scoreboard {
+      position: fixed; bottom: 0; left: 0; right: 0; background: #1b5e20; color: white; padding: 10px 12px;
+      display: flex; justify-content: space-around; align-items: center; box-shadow: 0 -2px 8px rgba(0,0,0,0.2);
+    }
     .player-score { text-align: center; }
     .player-score .name { font-size: 0.75rem; opacity: 0.9; }
     .player-score .pts { font-size: 1.2rem; font-weight: bold; }
-    .reset-btn { background: #d32f2f; color: white; border: none; padding: 8px 10px; border-radius: 6px; font-weight: bold; font-size: 0.8rem; }
+    .hidden { display: none; }
+    .note { font-size: 0.8rem; color: #666; margin-top: 4px; }
   </style>
 </head>
 <body>
-  <h1>🐺 Wolf Scorecard</h1>
-  
-  <div class="card">
-    <div style="font-size: 0.85rem; color: #555; margin-bottom: 6px;">Tee Order (1–4)</div>
-    <div class="players-grid" id="player-inputs"></div>
+
+  <div id="setup-view">
+    <h1>⛳ New Round Setup</h1>
+    <div class="card">
+      <label for="game-select">1. Select Game</label>
+      <select id="game-select" onchange="handleGameChange()">
+        <option value="wolf">🐺 Wolf (4 Players)</option>
+        <option value="stroke">🏌️ Stroke Play (1–4 Players)</option>
+        <option value="skins">💰 Skins (2–4 Players)</option>
+      </select>
+      <div id="game-note" class="note">Wolf requires 4 players in tee order.</div>
+
+      <label for="player-count">2. Number of Players</label>
+      <select id="player-count" onchange="renderNameInputs()">
+        <option value="1">1 Player</option>
+        <option value="2">2 Players</option>
+        <option value="3">3 Players</option>
+        <option value="4" selected>4 Players</option>
+      </select>
+
+      <label>3. Player Names (Tee Order)</label>
+      <div id="name-inputs-container"></div>
+
+      <button class="primary-btn" onclick="startRound()">Start Round</button>
+    </div>
+  </div>
+  <div id="game-view" class="hidden">
+    <div class="header-bar">
+      <h1 id="active-game-title" style="margin:0;">Scorecard</h1>
+      <button class="secondary-btn" onclick="endRound()">New Setup</button>
+    </div>
+    <div id="holes-container"></div>
+    <div class="scoreboard" id="scoreboard"></div>
   </div>
 
-  <div id="holes-container"></div>
-
-  <div class="scoreboard" id="scoreboard"></div>
-
   <script>
-    const defaultState = {
+    let state = JSON.parse(localStorage.getItem('multiGolfState')) || {
+      active: false,
+      game: 'wolf',
       players: ['Player 1', 'Player 2', 'Player 3', 'Player 4'],
-      holes: Array.from({ length: 18 }, () => ({ partner: 'none', mode: 'normal', winner: '' }))
+      holes: []
     };
 
-    let state = JSON.parse(localStorage.getItem('wolfState')) || defaultState;
-
     function save() {
-      localStorage.setItem('wolfState', JSON.stringify(state));
-      renderScoreboard();
+      localStorage.setItem('multiGolfState', JSON.stringify(state));
+    }
+
+    function handleGameChange() {
+      const game = document.getElementById('game-select').value;
+      const countSelect = document.getElementById('player-count');
+      const note = document.getElementById('game-note');
+
+      if (game === 'wolf') {
+        countSelect.value = '4';
+        countSelect.disabled = true;
+        note.textContent = 'Wolf requires 4 players in tee order.';
+      } else if (game === 'skins') {
+        countSelect.disabled = false;
+        if (countSelect.value === '1') countSelect.value = '2';
+        note.textContent = 'Lowest sole score on a hole wins 1 Skin.';
+      } else {
+        countSelect.disabled = false;
+        note.textContent = 'Standard lowest total strokes wins.';
+      }
+      renderNameInputs();
+    }
+
+    function renderNameInputs() {
+      const count = parseInt(document.getElementById('player-count').value);
+      const container = document.getElementById('name-inputs-container');
+      let html = '';
+      for (let i = 0; i < count; i++) {
+        const savedName = state.players[i] || `Player ${i + 1}`;
+        html += `
+          <div class="player-input-row">
+            <input type="text" id="setup-player-${i}" value="${savedName}" placeholder="Player ${i + 1}">
+          </div>`;
+      }
+      container.innerHTML = html;
+    }
+
+    function startRound() {
+      const game = document.getElementById('game-select').value;
+      const count = parseInt(document.getElementById('player-count').value);
+      const players = [];
+
+      for (let i = 0; i < count; i++) {
+        const val = document.getElementById(`setup-player-${i}`).value.trim();
+        players.push(val || `Player ${i + 1}`);
+      }
+
+      state = {
+        active: true,
+        game: game,
+        players: players,
+        holes: Array.from({ length: 18 }, () => ({
+          partner: 'lone',
+          winner: '',
+          scores: Array(count).fill('')
+        }))
+      };
+
+      save();
+      showView();
+    }
+
+    function endRound() {
+      if (confirm('Return to setup? Current round scores will be cleared.')) {
+        state.active = false;
+        save();
+        showView();
+      }
+    }
+    function showView() {
+      if (state.active) {
+        document.getElementById('setup-view').classList.add('hidden');
+        document.getElementById('game-view').classList.remove('hidden');
+        const titles = { wolf: '🐺 Wolf', stroke: '🏌️ Stroke Play', skins: '💰 Skins' };
+        document.getElementById('active-game-title').textContent = titles[state.game];
+        renderHoles();
+        renderScoreboard();
+      } else {
+        document.getElementById('setup-view').classList.remove('hidden');
+        document.getElementById('game-view').classList.add('hidden');
+        document.getElementById('game-select').value = state.game;
+        handleGameChange();
+      }
     }
 
     function getWolfIndex(holeIdx) {
-      // Holes 1-16 rotate 0,1,2,3. Holes 17-18 default to player 0 (or edit as needed)
       return holeIdx < 16 ? holeIdx % 4 : 0;
-    }
-
-    function renderPlayers() {
-      const container = document.getElementById('player-inputs');
-      container.innerHTML = state.players.map((p, i) => `
-        <input type="text" value="${p}" onchange="updatePlayer(${i}, this.value)" placeholder="Player ${i+1}">
-      `).join('');
-    }
-
-    function updatePlayer(idx, name) {
-      state.players[idx] = name.trim() || `Player ${idx + 1}`;
-      save();
-      renderHoles();
     }
 
     function renderHoles() {
       const container = document.getElementById('holes-container');
-      container.innerHTML = state.holes.map((h, i) => {
-        const wolfIdx = getWolfIndex(i);
-        const wolfName = state.players[wolfIdx];
-        
-        let partnerOptions = `<option value="lone" ${h.partner === 'lone' ? 'selected' : ''}>🐺 Lone Wolf (2x pts)</option>`;
-        partnerOptions += `<option value="blind" ${h.partner === 'blind' ? 'selected' : ''}>😎 Blind Wolf (3x pts)</option>`;
-        state.players.forEach((p, pIdx) => {
-          if (pIdx !== wolfIdx) {
-            partnerOptions += `<option value="${pIdx}" ${h.partner == pIdx ? 'selected' : ''}>Partner: ${p}</option>`;
-          }
-        });
 
-        return `
-          <div class="card">
-            <div class="hole-header">
-              <strong>Hole ${i + 1} ${i >= 16 ? '(Last Place Wolf)' : ''}</strong>
-              <span class="wolf-badge">Wolf: ${wolfName}</span>
-            </div>
-            <div class="controls">
-              <select onchange="updateHole(${i}, 'partner', this.value)">
-                ${partnerOptions}
-              </select>
-              <div class="btn-group">
-                <button class="win-btn ${h.winner === 'wolf' ? 'active' : ''}" onclick="updateHole(${i}, 'winner', 'wolf')">Wolf Wins</button>
-                <button class="win-btn ${h.winner === 'pack' ? 'active' : ''}" onclick="updateHole(${i}, 'winner', 'pack')">Pack Wins</button>
-                <button class="win-btn push ${h.winner === 'push' ? 'active' : ''}" onclick="updateHole(${i}, 'winner', 'push')">Push</button>
+      if (state.game === 'wolf') {
+        container.innerHTML = state.holes.map((h, i) => {
+          const wolfIdx = getWolfIndex(i);
+          let options = `<option value="lone" ${h.partner === 'lone' ? 'selected' : ''}>🐺 Lone Wolf (2x pts)</option>`;
+          options += `<option value="blind" ${h.partner === 'blind' ? 'selected' : ''}>😎 Blind Wolf (3x pts)</option>`;
+          state.players.forEach((p, pIdx) => {
+            if (pIdx !== wolfIdx) {
+              options += `<option value="${pIdx}" ${h.partner == pIdx ? 'selected' : ''}>Partner: ${p}</option>`;
+            }
+          });
+
+          return `
+            <div class="card">
+              <div class="hole-header">
+                <strong>Hole ${i + 1}</strong>
+                <span class="wolf-badge">Wolf: ${state.players[wolfIdx]}</span>
               </div>
-            </div>
-          </div>
-        `;
-      }).join('');
+              <select onchange="updateWolfHole(${i}, 'partner', this.value)">${options}</select>
+              <div class="btn-group">
+                <button class="win-btn ${h.winner === 'wolf' ? 'active' : ''}" onclick="updateWolfHole(${i}, 'winner', 'wolf')">Wolf Wins</button>
+                <button class="win-btn ${h.winner === 'pack' ? 'active' : ''}" onclick="updateWolfHole(${i}, 'winner', 'pack')">Pack Wins</button>
+                <button class="win-btn push ${h.winner === 'push' ? 'active' : ''}" onclick="updateWolfHole(${i}, 'winner', 'push')">Push</button>
+              </div>
+            </div>`;
+        }).join('');
+      } else {
+        container.innerHTML = state.holes.map((h, i) => {
+          const inputs = state.players.map((p, pIdx) => `
+            <div class="stroke-row">
+              <span>${p}</span>
+              <input type="number" min="1" max="15" value="${h.scores[pIdx]}" onchange="updateStrokeHole(${i}, ${pIdx}, this.value)" placeholder="-">
+            </div>`).join('');
+
+          return `
+            <div class="card">
+              <div class="hole-header"><strong>Hole ${i + 1}</strong></div>
+              ${inputs}
+            </div>`;
+        }).join('');
+      }
     }
 
-    function updateHole(holeIdx, field, value) {
-      state.holes[holeIdx][field] = value;
+    function updateWolfHole(holeIdx, field, val) {
+      state.holes[holeIdx][field] = val;
       save();
       renderHoles();
+      renderScoreboard();
+    }
+
+    function updateStrokeHole(holeIdx, pIdx, val) {
+      state.holes[holeIdx].scores[pIdx] = val ? parseInt(val) : '';
+      save();
+      renderScoreboard();
     }
 
     function calculateTotals() {
-      const totals =;
-      state.holes.forEach((h, i) => {
-        if (!h.winner || h.winner === 'push') return;
-        const wolfIdx = getWolfIndex(i);
-        const isLone = h.partner === 'lone';
-        const isBlind = h.partner === 'blind';
-        
-        if (isLone || isBlind) {
-          const pts = isBlind ? 3 : 2;
-          if (h.winner === 'wolf') {
-            totals[wolfIdx] += pts;
+      const totals = Array(state.players.length).fill(0);
+
+      if (state.game === 'wolf') {
+        state.holes.forEach((h, i) => {
+          if (!h.winner || h.winner === 'push') return;
+          const wolfIdx = getWolfIndex(i);
+          if (h.partner === 'lone' || h.partner === 'blind') {
+            const pts = h.partner === 'blind' ? 3 : 2;
+            if (h.winner === 'wolf') totals[wolfIdx] += pts;
+            else state.players.forEach((_, idx) => { if (idx !== wolfIdx) totals[idx] += 1; });
           } else {
-            state.players.forEach((_, idx) => { if (idx !== wolfIdx) totals[idx] += 1; });
+            const pIdx = parseInt(h.partner);
+            if (h.winner === 'wolf') {
+              totals[wolfIdx] += 1;
+              totals[pIdx] += 1;
+            } else {
+              state.players.forEach((_, idx) => { if (idx !== wolfIdx && idx !== pIdx) totals[idx] += 1; });
+            }
           }
-        } else {
-          const partnerIdx = parseInt(h.partner);
-          if (isNaN(partnerIdx)) return;
-          if (h.winner === 'wolf') {
-            totals[wolfIdx] += 1;
-            totals[partnerIdx] += 1;
-          } else {
-            state.players.forEach((_, idx) => {
-              if (idx !== wolfIdx && idx !== partnerIdx) totals[idx] += 1;
-            });
-          }
-        }
-      });
+        });
+      } else if (state.game === 'stroke') {
+        state.holes.forEach(h => {
+          h.scores.forEach((s, idx) => { totals[idx] += (Number(s) || 0); });
+        });
+      } else if (state.game === 'skins') {
+        state.holes.forEach(h => {
+          const valid = h.scores.map(s => Number(s));
+          if (valid.some(v => !v)) return;
+          const min = Math.min(...valid);
+          const winners = valid.reduce((acc, v, idx) => (v === min ? [...acc, idx] : acc), []);
+          if (winners.length === 1) totals[winners[0]] += 1;
+        });
+      }
       return totals;
     }
 
@@ -149,21 +279,10 @@
         <div class="player-score">
           <div class="name">${p.substring(0, 8)}</div>
           <div class="pts">${totals[i]}</div>
-        </div>
-      `).join('') + `<button class="reset-btn" onclick="resetGame()">Reset</button>`;
+        </div>`).join('');
     }
 
-    function resetGame() {
-      if (confirm('Start a new Wolf match?')) {
-        state.holes = Array.from({ length: 18 }, () => ({ partner: 'lone', winner: '' }));
-        save();
-        renderHoles();
-      }
-    }
-
-    renderPlayers();
-    renderHoles();
-    renderScoreboard();
+    showView();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js');
