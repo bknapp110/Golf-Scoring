@@ -49,23 +49,23 @@
   <div id="setup-view">
     <h1>⛳ New Round Setup</h1>
     <div class="card">
-      <label for="game-select">1. Select Game</label>
-      <select id="game-select" onchange="handleGameChange()">
-        <option value="wolf">🐺 Wolf (4 Players)</option>
-        <option value="shamble">🤝 2v2 Shamble (4 Players)</option>
-        <option value="scramble">🏌️‍♂️ 2v2 Scramble (4 Players)</option>
-        <option value="stroke">🏌️ Stroke Play (1–4 Players)</option>
-        <option value="skins">💰 Skins (2–4 Players)</option>
-      </select>
-      <div id="game-note" class="note">Wolf requires 4 players in tee order.</div>
-
-      <label for="player-count">2. Number of Players</label>
-      <select id="player-count" onchange="renderNameInputs()">
+      <label for="player-count">1. Number of Players</label>
+      <select id="player-count" onchange="handlePlayerCountChange()">
         <option value="1">1 Player</option>
         <option value="2">2 Players</option>
         <option value="3">3 Players</option>
         <option value="4" selected>4 Players</option>
       </select>
+
+      <label for="game-select">2. Select Game</label>
+      <select id="game-select" onchange="handleGameChange()">
+        <option value="wolf">🐺 Wolf</option>
+        <option value="shamble">🤝 2v2 Shamble</option>
+        <option value="scramble">🏌️‍♂️ 2v2 Scramble</option>
+        <option value="stroke">🏌️ Stroke Play</option>
+        <option value="skins">💰 Skins</option>
+      </select>
+      <div id="game-note" class="note">Wolf uses 4 players in tee order.</div>
 
       <label id="names-label">3. Player Names</label>
       <div id="name-inputs-container"></div>
@@ -74,15 +74,16 @@
     </div>
   </div>
   <div id="game-view" class="hidden">
-  <div id="app-version" style="text-align:center; font-size:0.75rem; color:#777; margin-top:20px;">
-    Cache: checking...
-  </div>
     <div class="header-bar">
       <h1 id="active-game-title" style="margin:0;">Scorecard</h1>
       <button class="secondary-btn" onclick="endRound()">New Setup</button>
     </div>
     <div id="holes-container"></div>
     <div class="scoreboard" id="scoreboard"></div>
+  </div>
+
+  <div id="app-version" style="text-align:center; font-size:0.75rem; color:#777; margin-top:20px;">
+    Cache: checking...
   </div>
 
   <script>
@@ -101,34 +102,45 @@
       return game === 'shamble' || game === 'scramble';
     }
 
-    function handleGameChange() {
+    function handlePlayerCountChange() {
+      const count = parseInt(document.getElementById('player-count').value);
+      const gameSelect = document.getElementById('game-select');
+      const currentGame = gameSelect.value;
+
+      // If user drops below 4 players while on a 4-player game, switch to Stroke Play automatically
+      if (count < 4 && (currentGame === 'wolf' || isTeamGame(currentGame))) {
+        gameSelect.value = 'stroke';
+      }
+      // If user picks 1 player while on Skins, switch to Stroke Play
+      if (count === 1 && currentGame === 'skins') {
+        gameSelect.value = 'stroke';
+      }
+      handleGameChange(false);
+    }
+
+    function handleGameChange(autoSetCount = true) {
       const game = document.getElementById('game-select').value;
       const countSelect = document.getElementById('player-count');
       const note = document.getElementById('game-note');
       const namesLabel = document.getElementById('names-label');
 
       if (game === 'wolf') {
-        countSelect.value = '4';
-        countSelect.disabled = true;
-        note.textContent = 'Wolf requires 4 players in tee order.';
+        if (autoSetCount) countSelect.value = '4';
+        note.textContent = 'Wolf uses 4 players in tee order.';
         namesLabel.textContent = '3. Player Names (Tee Order)';
       } else if (game === 'shamble') {
-        countSelect.value = '4';
-        countSelect.disabled = true;
+        if (autoSetCount) countSelect.value = '4';
         note.textContent = 'Best drive, then individual play. Lowest ball per team counts.';
         namesLabel.textContent = '3. Teams (Players 1 & 2 vs. Players 3 & 4)';
       } else if (game === 'scramble') {
-        countSelect.value = '4';
-        countSelect.disabled = true;
+        if (autoSetCount) countSelect.value = '4';
         note.textContent = '2-person teams play best shot all the way in (1 score per team).';
         namesLabel.textContent = '3. Teams (Players 1 & 2 vs. Players 3 & 4)';
       } else if (game === 'skins') {
-        countSelect.disabled = false;
-        if (countSelect.value === '1') countSelect.value = '2';
+        if (autoSetCount && countSelect.value === '1') countSelect.value = '2';
         note.textContent = 'Lowest sole score on a hole wins 1 Skin.';
         namesLabel.textContent = '3. Player Names';
       } else {
-        countSelect.disabled = false;
         note.textContent = 'Standard lowest total strokes wins.';
         namesLabel.textContent = '3. Player Names';
       }
@@ -142,8 +154,8 @@
       let html = '';
 
       for (let i = 0; i < count; i++) {
-        if (isTeamGame(game) && i === 0) html += `<div class="team-tag">Team 1</div>`;
-        if (isTeamGame(game) && i === 2) html += `<div class="team-tag">Team 2</div>`;
+        if (isTeamGame(game) && count === 4 && i === 0) html += `<div class="team-tag">Team 1</div>`;
+        if (isTeamGame(game) && count === 4 && i === 2) html += `<div class="team-tag">Team 2</div>`;
         const savedName = state.players[i] || `Player ${i + 1}`;
         html += `
           <div class="player-input-row">
@@ -203,8 +215,9 @@
       } else {
         document.getElementById('setup-view').classList.remove('hidden');
         document.getElementById('game-view').classList.add('hidden');
+        document.getElementById('player-count').value = state.players.length || 4;
         document.getElementById('game-select').value = state.game;
-        handleGameChange();
+        handleGameChange(false);
       }
     }
 
@@ -381,8 +394,6 @@
         </div>`).join('');
     }
 
-    showView();
-
     function fetchCacheVersion(worker) {
       if (!worker) return;
       const channel = new MessageChannel();
@@ -391,6 +402,8 @@
       };
       worker.postMessage('GET_VERSION', [channel.port2]);
     }
+
+    showView();
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('sw.js').then((reg) => {
