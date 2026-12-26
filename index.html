@@ -16,6 +16,7 @@
       width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; background: white;
     }
     .player-input-row { margin-bottom: 8px; }
+    .team-tag { font-size: 0.78rem; font-weight: bold; color: #1b5e20; margin: 8px 0 4px 0; text-transform: uppercase; }
     .primary-btn {
       width: 100%; background: #1b5e20; color: white; border: none; padding: 14px; border-radius: 8px;
       font-size: 1.05rem; font-weight: bold; margin-top: 16px; cursor: pointer;
@@ -51,6 +52,8 @@
       <label for="game-select">1. Select Game</label>
       <select id="game-select" onchange="handleGameChange()">
         <option value="wolf">🐺 Wolf (4 Players)</option>
+        <option value="shamble">🤝 2v2 Shamble (4 Players)</option>
+        <option value="scramble">🏌️‍♂️ 2v2 Scramble (4 Players)</option>
         <option value="stroke">🏌️ Stroke Play (1–4 Players)</option>
         <option value="skins">💰 Skins (2–4 Players)</option>
       </select>
@@ -64,7 +67,7 @@
         <option value="4" selected>4 Players</option>
       </select>
 
-      <label>3. Player Names (Tee Order)</label>
+      <label id="names-label">3. Player Names</label>
       <div id="name-inputs-container"></div>
 
       <button class="primary-btn" onclick="startRound()">Start Round</button>
@@ -91,31 +94,53 @@
       localStorage.setItem('multiGolfState', JSON.stringify(state));
     }
 
+    function isTeamGame(game) {
+      return game === 'shamble' || game === 'scramble';
+    }
+
     function handleGameChange() {
       const game = document.getElementById('game-select').value;
       const countSelect = document.getElementById('player-count');
       const note = document.getElementById('game-note');
+      const namesLabel = document.getElementById('names-label');
 
       if (game === 'wolf') {
         countSelect.value = '4';
         countSelect.disabled = true;
         note.textContent = 'Wolf requires 4 players in tee order.';
+        namesLabel.textContent = '3. Player Names (Tee Order)';
+      } else if (game === 'shamble') {
+        countSelect.value = '4';
+        countSelect.disabled = true;
+        note.textContent = 'Best drive, then individual play. Lowest ball per team counts.';
+        namesLabel.textContent = '3. Teams (Players 1 & 2 vs. Players 3 & 4)';
+      } else if (game === 'scramble') {
+        countSelect.value = '4';
+        countSelect.disabled = true;
+        note.textContent = '2-person teams play best shot all the way in (1 score per team).';
+        namesLabel.textContent = '3. Teams (Players 1 & 2 vs. Players 3 & 4)';
       } else if (game === 'skins') {
         countSelect.disabled = false;
         if (countSelect.value === '1') countSelect.value = '2';
         note.textContent = 'Lowest sole score on a hole wins 1 Skin.';
+        namesLabel.textContent = '3. Player Names';
       } else {
         countSelect.disabled = false;
         note.textContent = 'Standard lowest total strokes wins.';
+        namesLabel.textContent = '3. Player Names';
       }
       renderNameInputs();
     }
 
     function renderNameInputs() {
+      const game = document.getElementById('game-select').value;
       const count = parseInt(document.getElementById('player-count').value);
       const container = document.getElementById('name-inputs-container');
       let html = '';
+
       for (let i = 0; i < count; i++) {
+        if (isTeamGame(game) && i === 0) html += `<div class="team-tag">Team 1</div>`;
+        if (isTeamGame(game) && i === 2) html += `<div class="team-tag">Team 2</div>`;
         const savedName = state.players[i] || `Player ${i + 1}`;
         html += `
           <div class="player-input-row">
@@ -142,7 +167,8 @@
         holes: Array.from({ length: 18 }, () => ({
           partner: 'lone',
           winner: '',
-          scores: Array(count).fill('')
+          scores: Array(count).fill(''),
+          teamScores: ['', '']
         }))
       };
 
@@ -161,7 +187,13 @@
       if (state.active) {
         document.getElementById('setup-view').classList.add('hidden');
         document.getElementById('game-view').classList.remove('hidden');
-        const titles = { wolf: '🐺 Wolf', stroke: '🏌️ Stroke Play', skins: '💰 Skins' };
+        const titles = {
+          wolf: '🐺 Wolf',
+          shamble: '🤝 2v2 Shamble',
+          scramble: '🏌️‍♂️ 2v2 Scramble',
+          stroke: '🏌️ Stroke Play',
+          skins: '💰 Skins'
+        };
         document.getElementById('active-game-title').textContent = titles[state.game];
         renderHoles();
         renderScoreboard();
@@ -205,6 +237,36 @@
               </div>
             </div>`;
         }).join('');
+      } else if (state.game === 'scramble') {
+        const t1Name = `${state.players[0]} & ${state.players[1]}`;
+        const t2Name = `${state.players[2]} & ${state.players[3]}`;
+        container.innerHTML = state.holes.map((h, i) => `
+          <div class="card">
+            <div class="hole-header"><strong>Hole ${i + 1}</strong></div>
+            <div class="stroke-row">
+              <span><strong>T1:</strong> ${t1Name}</span>
+              <input type="number" min="1" max="15" value="${h.teamScores[0]}" onchange="updateTeamHole(${i}, 0, this.value)" placeholder="-">
+            </div>
+            <div class="stroke-row">
+              <span><strong>T2:</strong> ${t2Name}</span>
+              <input type="number" min="1" max="15" value="${h.teamScores[1]}" onchange="updateTeamHole(${i}, 1, this.value)" placeholder="-">
+            </div>
+          </div>`).join('');
+      } else if (state.game === 'shamble') {
+        container.innerHTML = state.holes.map((h, i) => {
+          const p = state.players;
+          const s = h.scores;
+          return `
+            <div class="card">
+              <div class="hole-header"><strong>Hole ${i + 1}</strong></div>
+              <div class="team-tag" style="margin-top:0;">Team 1</div>
+              <div class="stroke-row"><span>${p[0]}</span><input type="number" min="1" max="15" value="${s[0]}" onchange="updateStrokeHole(${i}, 0, this.value)" placeholder="-"></div>
+              <div class="stroke-row"><span>${p[1]}</span><input type="number" min="1" max="15" value="${s[1]}" onchange="updateStrokeHole(${i}, 1, this.value)" placeholder="-"></div>
+              <div class="team-tag">Team 2</div>
+              <div class="stroke-row"><span>${p[2]}</span><input type="number" min="1" max="15" value="${s[2]}" onchange="updateStrokeHole(${i}, 2, this.value)" placeholder="-"></div>
+              <div class="stroke-row"><span>${p[3]}</span><input type="number" min="1" max="15" value="${s[3]}" onchange="updateStrokeHole(${i}, 3, this.value)" placeholder="-"></div>
+            </div>`;
+        }).join('');
       } else {
         container.innerHTML = state.holes.map((h, i) => {
           const inputs = state.players.map((p, pIdx) => `
@@ -235,7 +297,46 @@
       renderScoreboard();
     }
 
-    function calculateTotals() {
+    function updateTeamHole(holeIdx, teamIdx, val) {
+      state.holes[holeIdx].teamScores[teamIdx] = val ? parseInt(val) : '';
+      save();
+      renderScoreboard();
+    }
+
+    function renderScoreboard() {
+      const sb = document.getElementById('scoreboard');
+
+      if (isTeamGame(state.game)) {
+        let t1Total = 0;
+        let t2Total = 0;
+
+        state.holes.forEach(h => {
+          if (state.game === 'scramble') {
+            t1Total += (Number(h.teamScores[0]) || 0);
+            t2Total += (Number(h.teamScores[1]) || 0);
+          } else {
+            const t1Scores = [Number(h.scores[0]), Number(h.scores[1])].filter(n => n > 0);
+            const t2Scores = [Number(h.scores[2]), Number(h.scores[3])].filter(n => n > 0);
+            if (t1Scores.length) t1Total += Math.min(...t1Scores);
+            if (t2Scores.length) t2Total += Math.min(...t2Scores);
+          }
+        });
+
+        const t1Label = `${state.players[0].substring(0, 6)}/${state.players[1].substring(0, 6)}`;
+        const t2Label = `${state.players[2].substring(0, 6)}/${state.players[3].substring(0, 6)}`;
+
+        sb.innerHTML = `
+          <div class="player-score">
+            <div class="name">Team 1 (${t1Label})</div>
+            <div class="pts">${t1Total}</div>
+          </div>
+          <div class="player-score">
+            <div class="name">Team 2 (${t2Label})</div>
+            <div class="pts">${t2Total}</div>
+          </div>`;
+        return;
+      }
+
       const totals = Array(state.players.length).fill(0);
 
       if (state.game === 'wolf') {
@@ -269,12 +370,7 @@
           if (winners.length === 1) totals[winners[0]] += 1;
         });
       }
-      return totals;
-    }
 
-    function renderScoreboard() {
-      const totals = calculateTotals();
-      const sb = document.getElementById('scoreboard');
       sb.innerHTML = state.players.map((p, i) => `
         <div class="player-score">
           <div class="name">${p.substring(0, 8)}</div>
