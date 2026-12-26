@@ -90,6 +90,7 @@
 
   <script>
     const DEFAULT_PLAYERS = ['Bryan', 'Shaw', 'Junke', 'Musto'];
+    const DEFAULT_TEAM_PLAYERS = ['Bryan', 'Musto', 'Shaw', 'Junke'];
 
     let state = JSON.parse(localStorage.getItem('multiGolfState')) || {
       active: false,
@@ -155,15 +156,18 @@
       const container = document.getElementById('name-inputs-container');
       let html = '';
 
+      const defaultList = isTeamGame(game) ? DEFAULT_TEAM_PLAYERS : DEFAULT_PLAYERS;
+
       for (let i = 0; i < count; i++) {
         if (isTeamGame(game) && count === 4 && i === 0) html += `<div class="team-tag">Team 1</div>`;
         if (isTeamGame(game) && count === 4 && i === 2) html += `<div class="team-tag">Team 2</div>`;
-        const savedName = (state.players[i] && !state.players[i].startsWith('Player '))
+        const isUneditedDefault = state.players.every((p, idx) => p === DEFAULT_PLAYERS[idx] || p === DEFAULT_TEAM_PLAYERS[idx]);
+        const savedName = (state.players[i] && !state.players[i].startsWith('Player ') && !isUneditedDefault)
           ? state.players[i]
-          : DEFAULT_PLAYERS[i];
+          : defaultList[i];
         html += `
           <div class="player-input-row">
-            <input type="text" id="setup-player-${i}" value="${savedName}" placeholder="${DEFAULT_PLAYERS[i]}">
+            <input type="text" id="setup-player-${i}" value="${savedName}" placeholder="${defaultList[i]}">
           </div>`;
       }
       container.innerHTML = html;
