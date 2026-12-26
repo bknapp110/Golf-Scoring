@@ -74,6 +74,9 @@
     </div>
   </div>
   <div id="game-view" class="hidden">
+  <div id="app-version" style="text-align:center; font-size:0.75rem; color:#777; margin-top:20px;">
+    Cache: checking...
+  </div>
     <div class="header-bar">
       <h1 id="active-game-title" style="margin:0;">Scorecard</h1>
       <button class="secondary-btn" onclick="endRound()">New Setup</button>
@@ -380,8 +383,29 @@
 
     showView();
 
+    function fetchCacheVersion(worker) {
+      if (!worker) return;
+      const channel = new MessageChannel();
+      channel.port1.onmessage = (e) => {
+        document.getElementById('app-version').textContent = `Cache: ${e.data}`;
+      };
+      worker.postMessage('GET_VERSION', [channel.port2]);
+    }
+
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('sw.js');
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        if (reg.active) fetchCacheVersion(reg.active);
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'activated') fetchCacheVersion(newWorker);
+          });
+        });
+      });
+
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        fetchCacheVersion(navigator.serviceWorker.controller);
+      });
     }
   </script>
 </body>
